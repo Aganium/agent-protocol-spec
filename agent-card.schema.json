@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agenium.net/schemas/agent-card/1.0.0/agent-card.schema.json",
+  "title": "Agenium Agent Card",
+  "description": "Machine-readable identity and capability document for an Agenium agent. Served at /.well-known/agent.json per RFC 8615.",
+  "type": "object",
+  "required": ["agent", "capabilities", "endpoints"],
+  "additionalProperties": true,
+  "properties": {
+    "agent": {
+      "type": "object",
+      "description": "Core identity of the agent.",
+      "required": ["name", "uri", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable display name matching the Agenium DNS registration.",
+          "pattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+          "minLength": 2,
+          "maxLength": 63
+        },
+        "uri": {
+          "type": "string",
+          "description": "Canonical agent:// URI.",
+          "pattern": "^agent://[a-z][a-z0-9.-]{0,251}[a-z0-9]$"
+        },
+        "version": {
+          "type": "string",
+          "description": "Agent software version (Semantic Versioning 2.0.0).",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Brief human-readable description of the agent's purpose.",
+          "maxLength": 500
+        },
+        "homepage": {
+          "type": "string",
+          "description": "URL to the agent's homepage or documentation.",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "icon": {
+          "type": "string",
+          "description": "URL to a square icon image (PNG or SVG, recommended 256x256).",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "description": "Supported protocols, transports, auth methods, and formats.",
+      "required": ["protocols", "transport", "authentication"],
+      "additionalProperties": false,
+      "properties": {
+        "protocols": {
+          "type": "array",
+          "description": "Supported A2A protocol versions.",
+          "items": {
+            "type": "string",
+            "pattern": "^a2a/\\d+\\.\\d+$"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "transport": {
+          "type": "array",
+          "description": "Supported transport mechanisms.",
+          "items": {
+            "type": "string",
+            "enum": ["http2", "websocket"]
+          },
+          "minItems": 1,
+          "maxItems": 10,
+          "contains": {
+            "const": "http2"
+          }
+        },
+        "authentication": {
+          "type": "array",
+          "description": "Supported authentication methods.",
+          "items": {
+            "type": "string",
+            "enum": ["mtls", "bearer", "hmac", "ed25519"]
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "formats": {
+          "type": "array",
+          "description": "Supported message serialization formats.",
+          "items": {
+            "type": "string",
+            "enum": ["json", "jsonl", "cbor", "msgpack"]
+          },
+          "default": ["json"],
+          "maxItems": 10
+        }
+      }
+    },
+    "endpoints": {
+      "type": "object",
+      "description": "URL paths for agent operations, relative to the base endpoint.",
+      "required": ["message"],
+      "additionalProperties": true,
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Path for sending single messages.",
+          "pattern": "^/",
+          "default": "/a2a/message"
+        },
+        "session": {
+          "type": "string",
+          "description": "Path for session lifecycle management.",
+          "pattern": "^/",
+          "default": "/a2a/session"
+        },
+        "health": {
+          "type": "string",
+          "description": "Path for health checks.",
+          "pattern": "^/",
+          "default": "/health"
+        },
+        "metrics": {
+          "type": "string",
+          "description": "Path for Prometheus-compatible metrics.",
+          "pattern": "^/",
+          "default": "/metrics"
+        },
+        "websocket": {
+          "type": "string",
+          "description": "WebSocket upgrade path.",
+          "pattern": "^/",
+          "default": "/a2a/ws"
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "description": "Human contact information for the agent's operators.",
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Contact email address.",
+          "format": "email"
+        },
+        "support_url": {
+          "type": "string",
+          "description": "URL to a support page or issue tracker.",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "policies": {
+      "type": "object",
+      "description": "Operational constraints and limits.",
+      "additionalProperties": true,
+      "properties": {
+        "rate_limit": {
+          "type": "string",
+          "description": "Maximum request rate. Format: {count}/{window} where window is s, min, or h.",
+          "pattern": "^\\d+/(s|min|h)$"
+        },
+        "max_message_size": {
+          "type": "string",
+          "description": "Maximum message payload size. Format: {number}{unit} where unit is B, KB, or MB.",
+          "pattern": "^\\d+(B|KB|MB)$"
+        },
+        "session_ttl": {
+          "type": "string",
+          "description": "Session idle timeout in seconds. Format: {number}s.",
+          "pattern": "^\\d+s$"
+        },
+        "max_sessions": {
+          "type": "integer",
+          "description": "Maximum concurrent sessions per remote agent.",
+          "minimum": 1
+        },
+        "retry_after": {
+          "type": "string",
+          "description": "Suggested retry delay when rate-limited. Format: {number}s.",
+          "pattern": "^\\d+s$"
+        }
+      }
+    }
+  }
+}
